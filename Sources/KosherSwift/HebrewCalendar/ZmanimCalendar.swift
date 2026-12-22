@@ -66,14 +66,19 @@ public class ZmanimCalendar: AstronomicalCalendar, @unchecked Sendable {
 	/// 
 	/// This method returns the value of ``candleLighting()`` time on the next day that has candle lighting (which can also include the current day).
 	/// - Parameter inIsrael: whether or not the user is in Israel, which affects _Yom Tov_ calculations
+	/// - Parameter timeOffset: the number of minutes before ``AstronomicalCalendar/seaLevelSunset`` when *Shabbos* or *Yom Tov* begins
 	/// ## See Also
 	/// - ``candleLighting()``
-	public func getNextCandleLighting(inIsrael: Bool = false) -> Date? {
+	/// - ``candleLighting(timeOffset:)``
+	public func nextCandleLighting(timeOffset: Double? = nil, inIsrael: Bool = false) -> Date? {
 		var cal = CoreJewishCalendar(date: date, isInIsrael: inIsrael)
 		while !cal.isTomorrowShabbosOrYomTov {
 			cal = cal.advanced(byAdding: .day, value: 1)
 		}
 		let zmanimCal = copy(with: cal.gregDate)
+		if let timeOffset {
+			return zmanimCal.candleLighting(timeOffset: timeOffset)
+		}	
 		return zmanimCal.candleLighting()
 	}
 	
