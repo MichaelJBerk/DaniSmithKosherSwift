@@ -10,6 +10,7 @@ import Foundation
 
 struct ZmanimCalendarTests {
 	let nycLocation = GeoLocation(lat: 40.7580, lng: -73.9855, timezone: .init(identifier: "America/New_York")!)
+	let chicagoLocation = GeoLocation(lat: 41.8818, lng: -87.6232, timezone: .init(identifier: "America/Chicago")!)
 
 
 	typealias NextHavdalaArguments = (startDate: Date, expectedDate: Date, inIsrael: Bool)
@@ -199,6 +200,29 @@ struct ZmanimCalendarTests {
 			#expect(actualCandleLighting == expectedCandleLighting)
 			testDate = Calendar.current.date(byAdding: .day, value: 1, to: testDate)!
 		}
+	}
+
+	@Test
+	func testCandleLightingChicago() {
+		let testDate = Date(year: 2026, month: 12, day: 22)
+		// let expectedDate = Date(year: 2026, month: 12, day: 25)
+
+		let actualDate = ZmanimCalendar(location: chicagoLocation, date: testDate).nextCandleLighting()!
+		let comps = Calendar.current.dateComponents([.year, .month, .day], from: actualDate)
+		#expect(comps.year == 2026)
+		#expect(comps.month == 12)
+		#expect(comps.day == 25)
+	}
+
+	@Test
+	func testHavdalaChicago() {
+		let testDate = Date(year: 2026, month: 12, day: 22)
+
+		let actualDate = ZmanimCalendar(location: chicagoLocation, date: testDate).nextHavdala(inIsreal: false)!
+		let comps = Calendar.current.dateComponents([.year, .month, .day], from: actualDate)
+		#expect(comps.year == 2026)
+		#expect(comps.month == 12)
+		#expect(comps.day == 26)
 	}
 
 

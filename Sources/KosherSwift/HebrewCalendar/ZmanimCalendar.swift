@@ -75,7 +75,8 @@ public class ZmanimCalendar: AstronomicalCalendar, @unchecked Sendable {
 		while !cal.isTomorrowShabbosOrYomTov {
 			cal = cal.advanced(byAdding: .day, value: 1)
 		}
-		let zmanimCal = copy(with: cal.gregDate)
+		let targetDate = Date(year: cal.gregDate.year, month: cal.gregDate.month, day: cal.gregDate.day, timezone: location.timezone)
+		let zmanimCal = copy(with: targetDate)
 		if let timeOffset {
 			return zmanimCal.candleLighting(timeOffset: timeOffset)
 		}	
@@ -110,7 +111,8 @@ public class ZmanimCalendar: AstronomicalCalendar, @unchecked Sendable {
 		while !(cal.isAssurBemelacha && !cal.isTomorrowShabbosOrYomTov) {
 			cal = cal.advanced(byAdding: .day, value: 1)
 		}
-		let zmanimCal = copy(with: cal.gregDate)
+		let targetDate = Date(year: cal.gregDate.year, month: cal.gregDate.month, day: cal.gregDate.day, timezone: location.timezone)
+		let zmanimCal = copy(with: targetDate)
 		return zmanimCal.havdalah(timeOffset: timeOffset)
 	}
     
