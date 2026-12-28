@@ -418,7 +418,7 @@ public struct HebrewDateFormatter {
             } else if jewishDate.isJewishLeapYear && month == JewishMonth.adar2 {
                 return HebrewDateFormatter.hebrewMonths[12] + (useGershGershayim ? HebrewDateFormatter._GERESH : "")
             } else {
-                return HebrewDateFormatter.hebrewMonths[month.rawValue]
+                return HebrewDateFormatter.hebrewMonths[month.rawValue - 1]
             }
         } else {
             if jewishDate.isJewishLeapYear && month == JewishMonth.adar {

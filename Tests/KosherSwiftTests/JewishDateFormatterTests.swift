@@ -33,6 +33,16 @@ struct JewishDateFormatterTests {
 		
 	}
 	
+	@Test func testHebrewFormatterMonth() {
+		let dec11 = Date(year: 2026, month: 12, day: 11)
+		let roshChodeshTevet = JewishDate(date: dec11)
+		let hebDateFormatter = HebrewDateFormatter(hebrewFormat: true)
+		let monthText = hebDateFormatter.formatMonth(roshChodeshTevet)
+		#expect(monthText == "טבת")
+		#expect(hebDateFormatter.formatMonth(JewishCalendar(date: dec11)) == monthText)
+		#expect(hebDateFormatter.formatMonth(JewishCalendar(withJewishYear: 5787, andMonth: .teves, andDay: 1)) == monthText)
+	}
+	
 	@Test func testOmerFormat() {
 		#expect(1.formatted(.omer(style: .long(nusach: .ashkenaz))) == "הַיּוֹם יוֹם אֶחָד בָּעוֹמֶר: ")
 		#expect(1.formatted(.omer(style: .short())) == "Omer 1")
