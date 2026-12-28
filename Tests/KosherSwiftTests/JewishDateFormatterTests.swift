@@ -32,6 +32,58 @@ struct JewishDateFormatterTests {
 		#expect(JewishDate(withJewishYear: 5785, andMonth: .tishrei, andDay: 1).formatted(.jewishDate.localize()).contains("Tishrei"))
 		
 	}
+
+	@Test func testFormatWeekday() {
+		// 2026-04-12 is Sunday (25 Nissan 5786) through 2026-04-18 Saturday (1 Iyar 5786)
+		let week = (12...18).map { JewishDate(date: Date(year: 2026, month: 4, day: $0)) }
+
+		// English (non-localized, KosherJava strings)
+		#expect(week.map { $0.formatted(.jewishDate.weekday()) } == [
+			"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Shabbos"
+		])
+		#expect(week.map { $0.formatted(.jewishDate.weekday(.wide)) } == [
+			"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Shabbos"
+		])
+		#expect(week.map { $0.formatted(.jewishDate.weekday(.abbreviated)) } == [
+			"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sha"
+		])
+
+		// Hebrew (non-localized, KosherJava strings)
+		#expect(week.map { $0.formatted(.jewishDate.hebrew().weekday()) } == [
+			"ראשון", "שני", "שלישי", "רביעי", "חמישי", "ששי", "שבת"
+		])
+		#expect(week.map { $0.formatted(.jewishDate.weekday(.wide).hebrew()) } == [
+			"ראשון", "שני", "שלישי", "רביעי", "חמישי", "ששי", "שבת"
+		])
+		#expect(week.map { $0.formatted(.jewishDate.hebrew().weekday(.abbreviated)) } == [
+			"א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳"
+		])
+
+		// Overriding weekday style keeps only the last specified style
+		#expect(week[0].formatted(.jewishDate.hebrew().weekday(.wide).weekday(.abbreviated)) == "א׳")
+		#expect(week[6].formatted(.jewishDate.weekday(.abbreviated).weekday(.wide)) == "Shabbos")
+
+		// Combined with day, month, year (non-localized)
+		let sunday = week[0] // 25 Nisan 5786
+		#expect(sunday.formatted(.jewishDate.weekday().day().month().year()) == "Sunday 25 Nisan 5786")
+		#expect(sunday.formatted(.jewishDate.weekday(.abbreviated).day().month()) == "Sun 25 Nisan")
+		#expect(sunday.formatted(.jewishDate.hebrew().weekday().day().month().year()) == "ראשון כ״ה ניסן תשפ״ו")
+		#expect(sunday.formatted(.jewishDate.hebrew().weekday(.abbreviated).day().month()) == "א׳ כ״ה ניסן")
+		#expect(sunday.formatted(.jewishDate.hebrew().hebrew(false).weekday()) == "Sunday")
+
+		// Localized Hebrew (uses DateFormatter's localized weekday)
+		#expect(sunday.formatted(.jewishDate.hebrew().localize().weekday()) == "יום ראשון")
+		#expect(sunday.formatted(.jewishDate.hebrew().localize().weekday(.abbreviated)) == "יום א׳")
+		#expect(week[6].formatted(.jewishDate.hebrew().localize().weekday()) == "יום שבת")
+		let localizedHebrewFull = sunday.formatted(.jewishDate.hebrew().localize().weekday().day().month().year())
+		#expect(localizedHebrewFull.contains("יום ראשון"))
+		#expect(localizedHebrewFull.contains("בניסן"))
+
+		// Localized non-Hebrew (uses DateFormatter's localized weekday)
+		let localizedShabbos = week[6].formatted(.jewishDate.localize().weekday())
+		#expect(localizedShabbos != "Shabbos")
+		#expect(!localizedShabbos.isEmpty)
+	}
 	
 	@Test func testHebrewFormatterMonth() {
 		let dec11 = Date(year: 2026, month: 12, day: 11)
