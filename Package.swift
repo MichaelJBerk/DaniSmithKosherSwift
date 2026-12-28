@@ -30,6 +30,7 @@ let package = Package(
 		),
         .testTarget(
             name: "KosherSwiftTests",
-            dependencies: ["KosherSwift"]),
+            dependencies: ["KosherSwift"],
+            exclude: ["KosherJava/HebrewDateFormatterGolden.txt"]),
     ]
 )

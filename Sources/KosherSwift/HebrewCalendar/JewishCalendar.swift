@@ -22,7 +22,7 @@ public class JewishCalendar: CoreJewishCalendar, @unchecked Sendable {
     override public var isErevYomTov: Bool { isErevShavuos || isErevPesach || isErevSuccos || isErevRoshHashana || isErevYomKippur || isErevSuccos || isHoshanaRabba || isErevChanukah || isErevRoshChodesh || (isCholHamoedPesach && day == 20) }
 
     override var holidaysToCheck: [JewishHoliday] {
-		return [.erevPesach2] + JewishHoliday.allCases.dropLast()
+        return [.erevPesach2] + JewishHoliday.javaHolidays + [.erevChanukah, .erevRoshChodesh]
     }
 	
 	/// Returns `true` if the day has candle lighting.

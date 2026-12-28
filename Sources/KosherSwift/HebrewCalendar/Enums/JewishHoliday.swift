@@ -40,7 +40,9 @@ public enum JewishHoliday: Int, CaseIterable, HebrewNameRepresentable, Sendable 
 		return holidayFile.holidays
 	}()
     
-    case erevPesach, pesach, cholHamoedPesach, pesachSheni, erevShavuos, shavuos, seventeenthOfTammuz, tishaBeav, tuBeav, erevRoshHashana, roshHashana, fastOfGedalia, erevYomKippur, yomKippur, erevSuccos, succos, cholHamoedSuccos, hoshanaRabba, sheminiAtzeres, simchasTorah, erevChanukah, chanukah, tenthOfTeves, tuBeshvat, fastOfEsther, purim, shushanPurim, purimKatan, roshChodesh, yomHashoah, yomHazikaron, yomHaatzmaut, yomYerushalaim, lagBaomer, shushanPurimKatan, isruChag, erevRoshChodesh
+    /// The 14th day of Nissan, the day before _Pesach_ (Passover).
+    case erevPesach
+	case pesach, cholHamoedPesach, pesachSheni, erevShavuos, shavuos, seventeenthOfTammuz, tishaBeav, tuBeav, erevRoshHashana, roshHashana, fastOfGedalia, erevYomKippur, yomKippur, erevSuccos, succos, cholHamoedSuccos, hoshanaRabba, sheminiAtzeres, simchasTorah, erevChanukah, chanukah, tenthOfTeves, tuBeshvat, fastOfEsther, purim, shushanPurim, purimKatan, roshChodesh, yomHashoah, yomHazikaron, yomHaatzmaut, yomYerushalaim, lagBaomer, shushanPurimKatan, isruChag, erevRoshChodesh
 	///*Erev* the "second days" of _Pesach_
 	case erevPesach2
     
@@ -82,7 +84,7 @@ public enum JewishHoliday: Int, CaseIterable, HebrewNameRepresentable, Sendable 
 	
 	///All holidays, excluding those added by KosherSwift
 	public static var javaHolidays: [JewishHoliday] {
-		return [.erevPesach, .pesach, .cholHamoedPesach, .pesachSheni, .erevShavuos, .shavuos, .seventeenthOfTammuz, .tishaBeav, .tuBeav, .erevRoshHashana, .roshHashana, .fastOfGedalia, .erevYomKippur, .yomKippur, .erevSuccos, .succos, .cholHamoedSuccos, .hoshanaRabba, .sheminiAtzeres, .simchasTorah, .chanukah, .tenthOfTeves, .tuBeshvat, .fastOfEsther, .purim, .shushanPurim, .purimKatan, .roshChodesh, .yomHashoah, .yomHazikaron, .yomHaatzmaut, .yomYerushalaim, .lagBaomer, .shushanPurimKatan, .isruChag]
+		return [.erevPesach, .pesach, .cholHamoedPesach, .pesachSheni, .erevShavuos, .shavuos, .seventeenthOfTammuz, .tishaBeav, .tuBeav, .erevRoshHashana, .roshHashana, .fastOfGedalia, .erevYomKippur, .yomKippur, .erevSuccos, .succos, .hoshanaRabba, .cholHamoedSuccos, .sheminiAtzeres, .simchasTorah, .chanukah, .tenthOfTeves, .tuBeshvat, .fastOfEsther, .purim, .shushanPurim, .purimKatan, .roshChodesh, .yomHashoah, .yomHazikaron, .yomHaatzmaut, .yomYerushalaim, .lagBaomer, .shushanPurimKatan, .isruChag]
 	}
 	
 	public static var kosherSwiftHolidays: [JewishHoliday] {

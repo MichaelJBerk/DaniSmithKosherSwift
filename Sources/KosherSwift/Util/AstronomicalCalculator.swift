@@ -46,12 +46,19 @@ public protocol AstronomicalCalculator {
 	///Default initializer for the class
     init()
 
+	/// Return [solar noon](https://en.wikipedia.org/wiki/Noon#Solar_noon) (UTC) for the given day at the given location
+	/// on earth. The the `NOAACalculator` implementation calculates true solar noon, while the `SunTimesCalculator`
+	/// approximates it, calculating the time as halfway between sunrise and sunset.
+	///
+	/// - Parameters:
+	///   - date: Used to calculate day of year.
+	///   - geoLocation: The location information used for astronomical calculating sun times.
+	/// - Returns: the time in minutes from zero UTC
 	func getUTCNoon(date: Date, geoLocation: GeoLocation) -> Double
 }
 
 
 extension AstronomicalCalculator {
-	
 	/**
 	 Method to return the adjustment to the zenith required to account for the elevation.
 	 
@@ -73,8 +80,6 @@ extension AstronomicalCalculator {
         // double elevationAdjustment = 0.0347 * Math.sqrt(elevation);
         GeoLocation.degrees(acos(AstronomicalCalculatorConstants.earthRadius / (AstronomicalCalculatorConstants.earthRadius + (elevation / 1000))));
       }
-
-	
     /**
 	 Adjusts the zenith of astronomical sunrise and sunset to account for solar refraction, solar radius and elevation.
 	 

@@ -67,13 +67,12 @@ public extension JewishDateRepresentable {
 /// 
 /// Please note that the calendar does not currently support dates prior to 1/1/1 Gregorian. Also keep in mind that the Gregorian calendar started on October 15, 1582, so any calculations prior to that are suspect (at least from a Gregorian perspective). While 1/1/1 Gregorian and forward are technically supported, any calculations prior to Hillel II's (Hakatan's) calendar (4119 in the Jewish Calendar / 359 CE Julian as recorded by Rav Hai Gaon) would be just an approximation. See the [KosherJava Documentation](https://kosherjava.com/zmanim/docs/api/com/kosherjava/zmanim/hebrewcalendar/JewishDate.html) for more information
 public struct JewishDate: Comparable, JewishDateRepresentable, Codable, Hashable, Sendable {
-    public let gregDate: Date
 
+    public let gregDate: Date
     public let month: JewishMonth
     public let day: Int
     public let year: Int
     public let dow: DayOfWeek
-
     public let isJewishLeapYear: Bool
     
     /// Initalizes a JewishDate based on a given date on the secular calendar
@@ -111,6 +110,49 @@ public struct JewishDate: Comparable, JewishDateRepresentable, Codable, Hashable
     
     public static func < (lhs: JewishDate, rhs: JewishDate) -> Bool {
         return lhs.gregDate < rhs.gregDate
+    }
+
+    //Keep the methods to add/subtract years separate to make the documentation simpler
+
+    /// Create a clone of the struct, adding a number of years
+    /// 
+    /// - Parameters:
+    ///     - years: The number of years to be added to the date
+    ///     - useAdarAlephForLeapYear: Determine which Adar the new date will occur on if the resulting year is a leap year. This will be ignored if the month is not set to Adar.
+    /// 
+    /// If the current month is Adar on a non-leap year, and the year after the addition will be a leap year, passing `true` to the `useAdarAlephForLeapYear` parameter will set the month to Adar I, and passing `false` will forward it to Adar II. The `useAdarAlephForLeapYear` parameter will be ignored if the current month is not Adar. If the current year is a leap year and it is currently Adar I or Adar II and the year it is being increased to is also a leap year, the same Adar will be used. If it is being increased to a non-leap year, the month will be set to Adar. 
+    /// 
+    ///> Note:It is important to keep in mind when calculating *yahrzits* that are on the 30th and the target year only has 29 days, that the date will be set to the 29th, something that may nt be desirable.
+    public func addYears(_ years: Int, useAdarAlephForLeapYear: Bool) -> JewishDate {
+        precondition(years >= 1, "The number of years to add has to be greater than zero. Use minusYears to subtract years.")
+        return addingYears(years, useAdarAlephForLeapYear: useAdarAlephForLeapYear)
+    }
+     
+    /// Create a clone of the struct, subtracting a number of years
+    /// 
+    /// - Parameters:
+    ///     - years: The number of years to be subtracted from the date
+    ///     - useAdarAlephForLeapYear: Determine which Adar the new date will occur on if the resulting year is a leap year. This will be ignored if the month is not set to Adar.
+    /// 
+    /// If the current month is Adar on a non-leap year, and the year after the subtraction will be a leap year, passing `true` to the `useAdarAlephForLeapYear` parameter will set the month to Adar I, and passing `false` will set it to Adar II. The `useAdarAlephForLeapYear` parameter will be ignored if the current month is not Adar on a non leap-year. If the current year is a leap year and it is currently Adar I or Adar II and the year it is being decreased to is also a leap year, the same Adar will be used. If it is being decreased to a non-leap year, the month will be set to Adar. 
+    public func subtractYears(_ years: Int, useAdarAlephForLeapYear: Bool) -> JewishDate {
+        precondition(years >= 1, "The number of years to subtract has to be greater than zero.")
+        return addingYears(-years, useAdarAlephForLeapYear: useAdarAlephForLeapYear)
+    }
+
+    private func addingYears(_ years: Int, useAdarAlephForLeapYear: Bool) -> JewishDate {
+        let targetYear = year + years
+        let targetIsLeap = JewishDate.isJewishLeapYear(targetYear)
+        let targetMonth: JewishMonth
+        if month == .adar && !isJewishLeapYear && targetIsLeap {
+            targetMonth = useAdarAlephForLeapYear ? .adar : .adar2
+        } else {
+            // Adar II clamps to Adar in a non-leap year
+            let lastMonth: JewishMonth = targetIsLeap ? .adar2 : .adar
+            targetMonth = month.rawValue > lastMonth.rawValue ? lastMonth : month
+        }
+        let targetDay = min(day, JewishDate.getDaysInJewishMonth(month: targetMonth, year: targetYear))
+        return JewishDate(withJewishYear: targetYear, andMonth: targetMonth, andDay: targetDay)
     }
 }
 
@@ -168,6 +210,11 @@ extension JewishDate {
       }
     
     static func absDateToDate(absDate: Int) -> Date {
+        let (year, month, day) = absDateToGregorian(absDate: absDate)
+        return Date(year: year, month: month, day: day)
+    }
+    
+    static func absDateToGregorian(absDate: Int) -> (year: Int, month: Int, day: Int) {
         var year = absDate ~/ 366 // Search forward year by year from approximate year
         while absDate >= gregorianDateToAbsDate(year: year + 1, month: 1, day: 1) {
           year += 1
@@ -181,7 +228,7 @@ extension JewishDate {
 //        let dayOfMonth = absDate - gregorianDateToAbsDate(date: Calendar.current.date(from: DateComponents(year: year, month: month, day: 1))!) + 1
         let toSub = gregorianDateToAbsDate(year: year, month: month, day: 1)
         let day = absDate - toSub + 1
-        return Date(year: year, month: month, day: day)
+        return (year, month, day)
       }
     
     static func isJewishLeapYear(_ year: Int) -> Bool {
@@ -294,4 +341,9 @@ extension JewishDate {
         
         return is29 ? 29 : 30
       }
+    
+    /// Returns the number of days of a Jewish month for a given month and year.
+    ///
+    /// - Returns: the number of days for a given Jewish month
+    public func getDaysInJewishMonth(month: JewishMonth) -> Int { JewishDate.getDaysInJewishMonth(month: month, year: year) }
 }

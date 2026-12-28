@@ -122,7 +122,7 @@ public class AstronomicalCalendar {
 	///
 	///- Parameter offsetZenith: A Zenith representing the offset to use in the calculation.
 	///See ``AstronomicalCalendar/getSunriseOffsetByDegrees(offset:)`` for more information
-    func getSunriseOffsetByDegrees(offsetZenith: Zenith) -> Date? {
+    public func getSunriseOffsetByDegrees(offsetZenith: Zenith) -> Date? {
         getSunriseOffsetByDegrees(offset: offsetZenith.rawValue)
     }
 	
@@ -140,7 +140,7 @@ public class AstronomicalCalendar {
 	///
 	///- Parameter offsetZenith: A Zenith representing the offset to use in the calculation.
 	///See ``AstronomicalCalendar/getSunsetOffsetByDegrees(offset:)`` for more information
-    func getSunsetOffsetByDegrees(offsetZenith: Zenith) -> Date? {
+    public func getSunsetOffsetByDegrees(offsetZenith: Zenith) -> Date? {
         getSunsetOffsetByDegrees(offset: offsetZenith.rawValue)
     }
 	
@@ -151,7 +151,9 @@ public class AstronomicalCalendar {
             return date
         }
         
-        return Calendar.current.date(byAdding: .day, value: 1, to: date)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = location.timezone
+        return calendar.date(byAdding: .day, value: offset, to: date)
     }
     
 	///A method that returns the sunrise in UTC time without correction for time zone offset from GMT and without using daylight savings time.
@@ -219,7 +221,7 @@ public class AstronomicalCalendar {
 	/// - Parameter dayStart: The start of the day.
 	/// - Parameter dayEnd: The end of the day.
 	/// - Returns: the millisecond length of a temporal hour. If the calculation can't be computed, `nil` will be returned. See details on ``AstronomicalCalendar`` for more information.
-    func getTemporalHour(dayStart: Date? = nil, dayEnd: Date? = nil) -> Double? {
+    public func getTemporalHour(dayStart: Date? = nil, dayEnd: Date? = nil) -> Double? {
         let start = dayStart
         let end = dayEnd
         
@@ -231,11 +233,25 @@ public class AstronomicalCalendar {
 	///A method that calculates a temporal (solar) hour based on ``seaLevelSunrise`` and ``seaLevelSunset``.
 	/// 
 	///- Returns: the millisecond length of a temporal hour. If the calculation can't be computed, `nil` will be returned. See details on ``AstronomicalCalendar`` for more information.
-	func getTemporalHour() -> Double? {
+	public func getTemporalHour() -> Double? {
 		getTemporalHour(dayStart: seaLevelSunrise, dayEnd: seaLevelSunset)
 	}
 	
-	func getSunTransit() -> Date? {
+	/// A method that returns sundial or solar noon. It occurs when the Sun is
+	/// [transiting](https://en.wikipedia.org/wiki/Transit_%28astronomy%29) the [celestial
+	/// meridian](https://en.wikipedia.org/wiki/Meridian_%28astronomy%29). The calculations used by this class depend on
+	/// the `AstronomicalCalculator` used. If this calendar instance is set to use the `NOAACalculator` (the default) it
+	/// will calculate astronomical noon. If the calendar instance is to use the `SunTimesCalculator`, that does not
+	/// have code to calculate astronomical noon, the sun transit is calculated as halfway between sea level sunrise and
+	/// sea level sunset, which can be slightly off the real transit time due to changes in declination (the lengthening
+	/// or shortening day). See [The Definition of Chatzos](https://kosherjava.com/2020/07/02/definition-of-chatzos/)
+	/// for details on the proper definition of solar noon / midday.
+	///
+	/// - Returns: the `Date` representing Sun's transit. If the calculation can't be computed such as in the Arctic
+	///   Circle where there is at least one day a year where the sun does not rise, and one where it does not
+	///   set, nil will be returned. See detailed explanation on top of the page.
+	/// - SeeAlso: `getSunTransit()`, `getTemporalHour()`
+	public func getSunTransit() -> Date? {
 		guard let adjustedDate else {return nil}
 		let noon = astronomicalCalculator.getUTCNoon(date: adjustedDate, geoLocation: location)
 		return getDateFromTime(time: noon, solarEvent: .noon)
@@ -254,7 +270,7 @@ public class AstronomicalCalendar {
 	///   - dayStart: the start of day for calculating the sun's transit. This can be sea level sunrise, visual sunrise (or any arbitrary start of day) passed to this method. Defaults to ``seaLevelSunrise``
 	///   - dayEnd: the end of day for calculating the sun's transit. This can be sea level sunset, visual sunset (or any arbitrary end of day) passed to this method. Defaults to ``seaLevelSunset``
 	/// - Returns: the Date representing Sun's transit.  If the calculation can't be computed,  `nil` will be returned. See details on ``AstronomicalCalendar`` for more information.
-    func getSunTransit(start: Date, end: Date) -> Date? {
+    public func getSunTransit(start: Date, end: Date) -> Date? {
         let temporalHour = getTemporalHour(dayStart: start, dayEnd: end)
         guard let temporalHour = temporalHour else { return nil }
         
@@ -371,15 +387,57 @@ public class AstronomicalCalendar {
 	/// This time is adjusted from standard time to account for the local latitude. The 360° of the globe divided by 24 calculates to 15° per hour with 4 minutes per degree, so at a longitude of 0 , 15, 30 etc... noon is at exactly 12:00pm. Lakewood, N.J., with a longitude of -74.222, is 0.7906 away from the closest multiple of 15 at -75°. This is multiplied by 4 clock minutes (per degree) to yield 3 minutes and 7 seconds for a noon time of 11:56:53am.
 	///  This method is not tied to the theoretical 15° time zones, but will adjust to the actual time zone and [Daylight saving time](https://en.wikipedia.org/wiki/Daylight_saving_time) to return LMT.
     public func getLocalMeanTime(hours: Double) -> Date? {
-		AstronomicalCalendar.getTimeOffset(time: getDateFromTime(time: hours - Double(location.timezone.secondsFromGMT()) / AstronomicalCalendar.hourMillis, solarEvent: .sunrise), offset: -location.localMeanTimeOffset)
+		AstronomicalCalendar.getTimeOffset(time: getDateFromTime(time: hours - location.rawOffsetMillis / AstronomicalCalendar.hourMillis, solarEvent: .sunrise), offset: -location.localMeanTimeOffset)
     }
 }
 
 extension AstronomicalCalendar {
+    /// The calendar day of ``date`` at this location, as midnight in the device time zone.
+    ///
+    /// Zmanim read ``date`` in the location's time zone, but `JewishCalendar(date:)` reads its date in the device time zone.
+    /// Pass this to `JewishCalendar(date:)` so both agree on the day when the two time zones differ.
+    var deviceDate: Date {
+        AstronomicalCalendar.sameDay(as: date, from: location.timezone, to: Calendar.current.timeZone)
+    }
+    
+    /// The inverse of ``deviceDate``: a device-time-zone date (such as `JewishCalendar.gregDate`) as midnight of the same day at this location.
+    func locationDate(fromDeviceDate deviceDate: Date) -> Date {
+        AstronomicalCalendar.sameDay(as: deviceDate, from: Calendar.current.timeZone, to: location.timezone)
+    }
+    
+    /// ``date`` moved by whole calendar days at this location.
+    func date(addingDays days: Int) -> Date {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = location.timezone
+        return calendar.date(byAdding: .day, value: days, to: date)!
+    }
+    
+    /// The day of the week of ``date`` at this location.
+    var dayOfWeek: DayOfWeek {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = location.timezone
+        return DayOfWeek(rawValue: calendar.component(.weekday, from: date))!
+    }
+    
+    private static func sameDay(as date: Date, from source: TimeZone, to destination: TimeZone) -> Date {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = source
+        let components = calendar.dateComponents([.year, .month, .day], from: date)
+        calendar.timeZone = destination
+        return calendar.date(from: components)!
+    }
+    
     // Constants
 	public static let minuteMillis = 60 * 1000.0
 	public static let hourMillis = minuteMillis * 60
     
+    /// A utility method that returns a date offset by the offset time passed in as a parameter. This method casts the
+    /// offset as a `long` and calls `getTimeOffset()`.
+    ///
+    /// - Parameters:
+    ///   - time: the start time
+    ///   - offset: the offset in milliseconds to add to the time
+    /// - Returns: the `Date`with the offset added to it
     public static func getTimeOffset(time: Date?, offset: Double?) -> Date? {
 //        guard let time = time, let offset = offset, offset != Double.leastNormalMagnitude else {
 //            return nil

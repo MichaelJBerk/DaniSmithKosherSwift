@@ -7,6 +7,27 @@
 
 import Foundation
 
+/// A structure that converts a JewishDateRepresentable to textual representations
+/// 
+/// The class formats Jewish dates, numbers, *Daf Yomi* (*Bavli*
+/// and *Yerushalmi*), *Parshas Hashavua* (including the special *parshiyos* of *Shekalim*, *Zachor*,
+/// *Parah* and *Hachodesh*), Yomim Tovim and the Molad (experimental) in Hebrew or Latin characters, and has various
+/// settings. 
+/// 
+/// 
+/// Sample full date output includes (using various options):
+///
+/// - 21 Shevat, 5729
+///
+/// - כא שבט תשכט
+///
+/// - כ״א שבט ה׳תשכ״ט
+///
+/// - כ״א שבט תש״פ or כ״א שבט תש״ף
+///
+/// - כ׳ שבט ו׳ אלפים
+///
+/// Many of the features this structure provides should be adapted to work with Swift's modern FormatStyle API. See ``JewishDate/FormatStyle`` for an example.
 public struct HebrewDateFormatter {
     ///Sets the formatter to format in Hebrew in the various formatting methods.
     public let hebrewFormat: Bool
@@ -22,6 +43,7 @@ public struct HebrewDateFormatter {
     /// Single digit days or month or years such as כ׳ שבט ו׳ אלפים show the use of the Geresh.
     public let useGershGershayim: Bool
     
+    //TODO: Remove this
     /// Setting to control if the ``formatDayOfWeek(JewishDate)`` will use the long format such as ראשון
     /// or short such as א when formatting the day of week in Hebrew.
     public let longWeekFormat: Bool
@@ -33,7 +55,7 @@ public struct HebrewDateFormatter {
     /// true, the format תש״ף would be used.
     public let useFinalFormLetters: Bool
     
-//	@available(*, deprecated, message: "Use OmerFormatStyle instead")
+	@available(*, deprecated, message: "Use OmerFormatStyle instead")
     public let longOmerFormat: Bool
     
     public let useShortHolidayFormat: Bool
@@ -79,7 +101,7 @@ public struct HebrewDateFormatter {
         "שלישי",
         "רביעי",
         "חמישי",
-        "שישי",
+        "ששי",
         "שבת"
     ]
     
@@ -106,12 +128,12 @@ public struct HebrewDateFormatter {
     static let hebrewMonths = [
         "ניסן",
         "אייר",
-        "סיוון",
+        "סיון",
         "תמוז",
         "אב",
         "אלול",
         "תשרי",
-        "חשוון",
+        "חשון",
         "כסלו",
         "טבת",
         "שבט",
@@ -224,7 +246,7 @@ public struct HebrewDateFormatter {
         .shoftim: "שופטים",
         .ki_seitzei: "כי תצא",
         .ki_savo: "כי תבוא",
-        .nitzavim: "ניצבים",
+        .nitzavim: "נצבים",
         .vayeilech: "וילך",
         .haazinu: "האזינו",
         .vzos_haberacha: "וזאת הברכה",
@@ -234,11 +256,16 @@ public struct HebrewDateFormatter {
         .behar_bechukosai: "בהר בחקתי",
         .chukas_balak: "חוקת בלק",
         .matos_masei: "מטות מסעי",
-        .nitzavim_vayeilech: "ניצבים וילך",
+        .nitzavim_vayeilech: "נצבים וילך",
         .shkalim: "שקלים",
         .zachor: "זכור",
         .para: "פרה",
-        .hachodesh: "החדש"
+        .hachodesh: "החדש",
+        .shuva: "שובה",
+        .shira: "שירה",
+        .hagadol: "הגדול",
+        .chazon: "חזון",
+        .nachamu: "נחמו"
     ]
     
     static let transliteratedParshaMap: [Parsha: String] = [
@@ -308,17 +335,20 @@ public struct HebrewDateFormatter {
         .zachor: "Zachor",
         .para: "Parah",
         .hachodesh: "Hachodesh",
+        .shuva: "Shuva",
+        .shira: "Shira",
+        .hagadol: "Hagadol",
+        .chazon: "Chazon",
+        .nachamu: "Nachamu",
     ]
     
-	/// Formats the Yom Tov (holiday) in Hebrew or transliterated Latin characters.
-	///
-	/// - Parameter cal: the JewishCalendar
-	/// - Returns: the formatted holiday, or an empty String if the day is not a holiday.
-	/// ## See Also
-	/// - ``hebrewFormat``
+    /// Formats the Yom Tov (holiday) in Hebrew or transliterated Latin characters.
+    ///
+    /// - Parameter cal: the JewishCalendar
+    /// - Returns: the formatted holiday or nil if the day is not a holiday.
     public func formatYomTov(_ cal: CoreJewishCalendar) throws -> String? {
-        let chag = cal.getCurrentChag()
-        guard let chag = chag else {
+        // Rosh Chodesh, Erev Rosh Chodesh and Erev Chanukah aren't Yom Tov indexes in KosherJava; see formatRoshChodesh
+        guard let chag = cal.getCurrentChag(), ![.roshChodesh, .erevRoshChodesh, .erevChanukah].contains(chag) else {
             return nil
         }
         
@@ -337,10 +367,10 @@ public struct HebrewDateFormatter {
     }
     
 	/// Formats a day as Rosh Chodesh in the format of in the format of ראש חודש שבט
-	/// or Rosh Chodesh Shevat. If it is not Rosh Chodesh, an empty `String` will be returned.
+	/// or Rosh Chodesh Shevat. If it is not Rosh Chodesh, `nil` will be returned.
 	/// - Parameter cal: the JewishCalendar
 	/// - Returns: The formatted `String` in the format of ראש חודש שבט
-	/// or Rosh Chodesh Shevat. If it is not Rosh Chodesh, an empty `String` will be returned.
+	/// or Rosh Chodesh Shevat. If it is not Rosh Chodesh, `nil` will be returned.
     public func formatRoshChodesh(_ cal: CoreJewishCalendar) -> String? {
         let jewishCalendar = cal
         if !jewishCalendar.isRoshChodesh {
@@ -370,13 +400,13 @@ public struct HebrewDateFormatter {
     }
     
 	/// Formats a day as Erev Rosh Chodesh in the format of in the format of ערב ראש חודש שבט
-	/// or Rosh Chodesh Shevat. If it is not Erev Rosh Chodesh, an empty <code>String</code> will be returned.
+	/// or Erev Rosh Chodesh Shevat. If it is not Erev Rosh Chodesh, `nil` will be returned.
 	/// - Parameter cal: the JewishCalendar
 	/// - Returns: The formatted `String` in the format of ערב ראש חודש שבט
-	/// or Rosh Chodesh Shevat. If it is not Rosh Chodesh, an empty `String` will be returned.
+	/// or Erev Rosh Chodesh Shevat. If it is not Erev Rosh Chodesh, `nil` will be returned.
     public func formatErevRoshChodesh(_ cal: CoreJewishCalendar) -> String? {
         if !cal.isErevRoshChodesh {
-            return ""
+            return nil
         }
         
         var month = cal.month
@@ -453,6 +483,24 @@ public struct HebrewDateFormatter {
             ret = ret.replacingOccurrences(of: m.key, with: m.value)
         }
         return ret
+    }
+
+    /// Returns the kviah in the traditional 3 letter Hebrew format where the first letter represents the day of week of
+    /// Rosh Hashana, the second letter represents the lengths of Cheshvan and Kislev (*Shelaimim*, *Kesidran* or
+    /// *Chaserim*) and the 3rd letter represents the day of week of Pesach. For example 5729 (1969) would return בשה
+    /// (Rosh Hashana on Monday, Shelaimim, and Pesach on Thursday), while 5771 (2011) would return השג (Rosh Hashana
+    /// on Thursday, Shelaimim, and Pesach on Tuesday).
+    ///
+    /// - Parameter jewishYear: the Jewish year
+    /// - Returns: the Hebrew String such as בשה for 5729 (1969) and השג for 5771 (2011).
+    public func getFormattedKviah(_ jewishYear: Int) throws -> String {
+        let roshHashana = JewishDate(withJewishYear: jewishYear, andMonth: .tishrei, andDay: 1)
+        let pesach = JewishDate(withJewishYear: jewishYear, andMonth: .nissan, andDay: 15)
+        let kviah = !roshHashana.isCheshvanLong && roshHashana.isKislevShort ? "ח" // chaserim
+            : roshHashana.isCheshvanLong && !roshHashana.isKislevShort ? "ש" // shelaimim
+            : "כ" // kesidran
+        let ret = try formatHebrewNumber(roshHashana.dow.rawValue) + kviah + formatHebrewNumber(pesach.dow.rawValue)
+        return ret.replacingOccurrences(of: HebrewDateFormatter._GERESH, with: "") // geresh is never used in the kviah format
     }
 
     /// Returns a String of the Omer day
@@ -626,12 +674,36 @@ public struct HebrewDateFormatter {
         return sb
     }
     
+    /// Returns a String with the name of the current parsha(ios). If the formatter is set to format in Hebrew, returns
+    /// a string of the current parsha(ios) in Hebrew for example בראשית or נצבים וילך or an empty string if there are
+    /// none. If not set to Hebrew, it returns a string of the parsha(ios) transliterated into Latin chars. The default
+    /// uses Ashkenazi pronunciation in typical American English spelling, for example Bereshis or Nitzavim Vayeilech or
+    /// an empty string if there are none.
+    ///
+    /// - Parameter parsha: the JewishCalendar Object
+    /// - Returns: today's parsha(ios) in Hebrew for example, if the formatter is set to format in Hebrew, returns a
+    ///   string of the current parsha(ios) in Hebrew for example בראשית or נצבים וילך or an empty string if
+    ///   there are none. If not set to Hebrew, it returns a string of the parsha(ios) transliterated into
+    ///   Latin chars. The default uses Ashkenazi pronunciation in typical American English spelling, for
+    ///   example Bereshis or Nitzavim Vayeilech or an empty string if there are none.
     public func formatParsha(_ parsha: Parsha) -> String {
         (hebrewFormat
                 ? HebrewDateFormatter.hebrewParshaMap[parsha]
                 : HebrewDateFormatter.transliteratedParshaMap[parsha])!
     }
     
+    /// Returns a String with the name of the current special parsha of Shekalim, Zachor, Parah or Hachodesh or an empty
+    /// String for a non-special parsha. If the formatter is set to format in Hebrew, it returns a string of the current
+    /// special parsha in Hebrew, for example שקלים, זכור, פרה or החדש. An empty string if the date is not a special
+    /// parsha. If not set to Hebrew, it returns a string of the special parsha transliterated into Latin chars. The
+    /// default uses Ashkenazi pronunciation in typical American English spelling Shekalim, Zachor, Parah or Hachodesh.
+    ///
+    /// - Parameter jewishCalendar: the JewishCalendar Object
+    /// - Returns: today's special parsha. If the formatter is set to format in Hebrew, returns a string of the current
+    ///   special parsha in Hebrew for in the format of שקלים, זכור, פרה or החדש or an empty string if there
+    ///   are none. If not set to Hebrew, it returns a string of the special parsha transliterated into Latin
+    ///   chars. The default uses Ashkenazi pronunciation in typical American English spelling of Shekalim,
+    ///   Zachor, Parah or Hachodesh. An empty string if there are none.
     public func formatSpecialParsha(jewishCalendar: CoreJewishCalendar) -> String {
         let specialParsha = jewishCalendar.getSpecialShabbos()
         return (hebrewFormat

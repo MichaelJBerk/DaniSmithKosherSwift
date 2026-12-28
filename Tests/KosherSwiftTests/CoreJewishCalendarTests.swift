@@ -13,7 +13,7 @@ protocol JewishCalendarTestProtocol { }
 
 extension JewishCalendarTestProtocol {
 	func _testNextYomTov(yomTov: JewishHoliday, startingCal: CoreJewishCalendar) {
-		let falseDays: [JewishHoliday] = [.erevPesach, .erevShavuos, .erevRoshChodesh, .erevSuccos, .erevChanukah, .erevRoshHashana, .erevYomKippur, .seventeenthOfTammuz, .tenthOfTeves, .fastOfGedalia, .fastOfEsther, .tishaBeav, .isruChag]
+		let falseDays: [JewishHoliday] = [.erevPesach, .erevShavuos, .erevRoshChodesh, .roshChodesh, .erevSuccos, .erevChanukah, .erevRoshHashana, .erevYomKippur, .seventeenthOfTammuz, .tenthOfTeves, .fastOfGedalia, .fastOfEsther, .tishaBeav, .isruChag]
 		guard let cal = getNext(yomTov: yomTov, startingCal: startingCal) else {
 			Issue.record()
 			return

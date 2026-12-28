@@ -14,6 +14,8 @@ public class CoreJewishCalendar: JewishDateWrapper, JewishDateRepresentable, @un
     public let isInIsrael: Bool
 	
     public let moladDate: MoladDate?
+    /// Whether the city was walled in the time of Yehoshua, so Purim is on the 15th (KosherJava setIsMukafChoma).
+    public var isMukafChoma = false
 
     let jewishDate: JewishDate
 
@@ -42,11 +44,15 @@ public class CoreJewishCalendar: JewishDateWrapper, JewishDateRepresentable, @un
     }
     
     public func copy(year: Int? = nil, month: JewishMonth? = nil, day: Int? = nil, isInIsrael: Bool? = nil) -> Self {
-		Self.init(withJewishYear: year ?? self.year, andMonth: (month ?? self.month), andDay: day ?? self.day, isInIsrael: isInIsrael ?? self.isInIsrael)
+		let copy = Self.init(withJewishYear: year ?? self.year, andMonth: (month ?? self.month), andDay: day ?? self.day, isInIsrael: isInIsrael ?? self.isInIsrael)
+		copy.isMukafChoma = isMukafChoma
+		return copy
     }
     
     public func copy(date: Date, includeTime: Bool = false, isInIsrael: Bool? = nil) -> Self{
-		Self.init(date: date, includeTime: includeTime, isInIsrael: isInIsrael ?? self.isInIsrael)
+		let copy = Self.init(date: date, includeTime: includeTime, isInIsrael: isInIsrael ?? self.isInIsrael)
+		copy.isMukafChoma = isMukafChoma
+		return copy
     }
 	
 	/// Create a copy of the ``CoreJewishCalendar`` instance advanced by a given calendar component
@@ -231,8 +237,28 @@ public class CoreJewishCalendar: JewishDateWrapper, JewishDateRepresentable, @un
             }
         }
         
-        if month == .nissan && day == 1 {
-            return .hachodesh
+        if month == .nissan {
+            if day == 1 {
+                return .hachodesh
+            } else if day >= 8 && day <= 14 {
+                return .hagadol
+            }
+        }
+        
+        if month == .av {
+            if day >= 4 && day <= 9 {
+                return .chazon
+            } else if day >= 10 && day <= 16 {
+                return .nachamu
+            }
+        }
+        
+        if month == .tishrei && day >= 3 && day <= 8 {
+            return .shuva
+        }
+        
+        if getParsha() == .beshalach {
+            return .shira
         }
         
         return .none
@@ -256,7 +282,7 @@ public class CoreJewishCalendar: JewishDateWrapper, JewishDateRepresentable, @un
 	///Returns if the current day is *Yom Hashoah*
     public var isYomHashoah: Bool { month == .nissan && ((day == 26 && dow == .thursday) || (day == 28 && dow == .monday) || (day == 27 && dow != .sunday && dow != .friday))}
 	///Returns if the current day is *Yom Hazikaron*
-    public var isYomHazikaron: Bool { month == .iyar && ((day == 4 && dow == .tuesday) || ((day == 3 || day == 2) && dow == .wednesday) || (day == 6 && dow == .tuesday)) }
+    public var isYomHazikaron: Bool { month == .iyar && ((day == 4 && dow == .tuesday) || ((day == 3 || day == 2) && dow == .wednesday) || (day == 5 && dow == .monday)) }
 	///Returns if the current day is *Yom Haatzmaut*
     public var isYomHaatzmaut: Bool { month == .iyar && ((day == 5 && dow == .wednesday) || (day == 6 && dow == .tuesday) || ((day == 4 || day == 3) && dow == .thursday)) }
 	///Returns if the current day is *Pesach Sheni*
@@ -270,7 +296,7 @@ public class CoreJewishCalendar: JewishDateWrapper, JewishDateRepresentable, @un
 	///Returns if the current day is *Shavuos*
     public var isShavuos: Bool { month == .sivan && (day == 6 || (!isInIsrael && day == 7)) }
 	///Returns if the current day is the 17th of *Tammuz*
-    public var isSeventeenthOfTammuz: Bool { month == .tammuz && ((day == 17 && dow != .friday) || (day == 18 && dow == .sunday)) }
+    public var isSeventeenthOfTammuz: Bool { month == .tammuz && ((day == 17 && dow != .saturday) || (day == 18 && dow == .sunday)) }
 	///Returns if the current day is *Tisha B'Av*
     public var isTishaBeav: Bool { month == .av && ((day == 10 && dow == .sunday) || (day == 9 && dow != .saturday)) }
 	///Returns if the current day is *Tu B'Av*
@@ -294,7 +320,7 @@ public class CoreJewishCalendar: JewishDateWrapper, JewishDateRepresentable, @un
 	///Returns if the current day is *Chol Hamoed* of *Succos*
 	///
 	///This does not include *Hoshana Rabba*
-    public var isCholHamoedSuccos: Bool { month == .tishrei && ((day >= 17 && day <= 20) || (day == 16 && isInIsrael)) }
+    public var isCholHamoedSuccos: Bool { month == .tishrei && ((day >= 17 && day <= 21) || (day == 16 && isInIsrael)) }
 	///Returns if the current day is *Hoshana Rabba*
     public var isHoshanaRabba: Bool { month == .tishrei && day == 21 }
 	///Returns if the current day is *Shemini Atzeres*
@@ -312,7 +338,15 @@ public class CoreJewishCalendar: JewishDateWrapper, JewishDateRepresentable, @un
 	///Returns if the current day is the Fast of *Esther*
     public var isFastOfEsther: Bool { (!isJewishLeapYear && month == .adar && (((day == 11 || day == 12) && dow == .thursday) || (day == 13 && !(dow == .friday || dow == .saturday)))) || (isJewishLeapYear && month == .adar2 && (((day == 11 || day == 12) && dow == .thursday) || (day == 13 && !(dow == .friday || dow == .saturday)))) }
 	///Returns if the current day is *Purim*
-    public var isPurim: Bool { (!isJewishLeapYear && month == .adar && day == 14) || (isJewishLeapYear && month == .adar2 && day == 14) }
+    /// 
+    /// >Note: This value changes depending on the value of ``isMukafChoma``
+    /// - Returns: if the day is Purim (Shushan Purim in a mukaf choma and regular Purim in a non-mukaf choma)
+    /// ## See Also
+    /// - ``isMukafChoma``
+    public var isPurim: Bool {
+        let purimDay = isMukafChoma ? 15 : 14
+        return (!isJewishLeapYear && month == .adar && day == purimDay) || (isJewishLeapYear && month == .adar2 && day == purimDay)
+    }
 	///Returns if the current day is *Shushan Purim*
     public var isShushanPurim: Bool { (!isJewishLeapYear && month == .adar && day == 15) || (isJewishLeapYear && month == .adar2 && day == 15) }
 	///Returns if the current day is *Purim Katan*
@@ -412,7 +446,10 @@ public class CoreJewishCalendar: JewishDateWrapper, JewishDateRepresentable, @un
         if (isErevYomTov && !(isHoshanaRabba || isCholHamoedPesach)) || (isTaanis && !isYomKippur) || isIsruChag {
 			return false
 		}
-		return getCurrentChag() != nil
+		guard let chag = getCurrentChag() else {
+			return false
+		}
+		return chag != .roshChodesh
     }
 	
 	///Returns if the *Yom Tov* day has a *melacha* (work)  prohibition.
@@ -524,19 +561,20 @@ public class CoreJewishCalendar: JewishDateWrapper, JewishDateRepresentable, @un
 	///This returns the time even if it is during the day when *Kiddush Levana* can't be said.
 	/// >Tip: Callers of this property should consider displaying the next *tzais* if the *zman* is between *alos* and *tzais*.
 	/// - Returns: the Date representing the moment 3 days after the molad.
-    public var earliestKiddushLevana3Days: Date? { moladDate?.gregDate.withAdded(days: 3) }
+    // Added as hours, not days, so a DST change between the molad and the zman doesn't move it by an hour
+    public var earliestKiddushLevana3Days: Date? { moladDate?.gregDate.withAdded(hours: 72) }
 	///Returns the earliest time of *Kiddush Levana* calculated as 7 days after the *molad*
 	///This calculation is based on the [Mechaber](http://en.wikipedia.org/wiki/Yosef_Karo). See the [Bach's](http://en.wikipedia.org/wiki/Yoel_Sirkis) opinion on this time. This method returns the time even if it is during the day when *Kiddush Levana* can't be said.
 	/// >Tip: Callers of this property should consider displaying the next *tzais* if the *zman* is between *alos* and *tzais*.
 	/// - Returns: the Date representing the moment 7 days after the molad.
-    public var earliestKiddushLevana7Days: Date? { moladDate?.gregDate.withAdded(days: 7) }
+    public var earliestKiddushLevana7Days: Date? { moladDate?.gregDate.withAdded(hours: 168) }
 	
 	/// Returns the latest time of Kiddush Levana according to the [Maharil's](http://en.wikipedia.org/wiki/Yaakov_ben_Moshe_Levi_Moelin) opinion that it is calculated as halfway between *molad* and *molad*.
 	///
 	/// This adds half the 29 days, 12 hours and 793 *chalakim* time between *molad* and *molad* (14 days, 18 hours, 22 minutes and 666 milliseconds) to the month's *molad*. This method returns the time even if it is during the day when *Kiddush Levana* can't be recited.
 	/// >Tip: Callers of this property should consider displaying *alos* before this time if the *zman* is between *alos* and *tzais*.
 	/// - Returns: the Date representing the moment halfway between *molad* and *molad*.
-    public var latestZmanKidushLevanaBetweenMoldos: Date? { moladDate?.gregDate.withAdded(days: 14, hours: 18, minutes: 22, seconds: 1, milliseconds: 666) }
+    public var latestZmanKidushLevanaBetweenMoldos: Date? { moladDate?.gregDate.withAdded(hours: 24 * 14 + 18, minutes: 22, seconds: 1, milliseconds: 666) }
 	
 	/// Returns the latest time of *Kiddush Levana* calculated as 15 days after the *molad.*
 	///
@@ -544,7 +582,7 @@ public class CoreJewishCalendar: JewishDateWrapper, JewishDateRepresentable, @un
 	/// >Tip: Callers of this property should consider displaying *alos* before this time if the *zman* is between *alos* and *tzais*.
 	/// ## See Also
 	/// - ``latestZmanKidushLevanaBetweenMoldos``
-    public var latestKiddushLevana15Days: Date? { moladDate?.gregDate.withAdded(days: 15) }
+    public var latestKiddushLevana15Days: Date? { moladDate?.gregDate.withAdded(hours: 24 * 15) }
     
 	//MARK: - Daf Yomi
 	
@@ -588,11 +626,15 @@ public class CoreJewishCalendar: JewishDateWrapper, JewishDateRepresentable, @un
 	
     ///Return the ``CoreJewishCalendar`` for the following day
     public var tomorrow: Self {
-		Self.init(date: gregDate.withAdded(days: 1)!, isInIsrael: isInIsrael)
+		let next = Self.init(date: gregDate.withAdded(days: 1)!, isInIsrael: isInIsrael)
+		next.isMukafChoma = isMukafChoma
+		return next
     }
     ///Return the ``CoreJewishCalendar`` for the previous day
     public var yesterday: Self {
-		Self.init(date: gregDate.withAdded(days: -1)!, isInIsrael: isInIsrael)
+		let prev = Self.init(date: gregDate.withAdded(days: -1)!, isInIsrael: isInIsrael)
+		prev.isMukafChoma = isMukafChoma
+		return prev
     }
     
     public var chagStart: CoreJewishCalendar {
