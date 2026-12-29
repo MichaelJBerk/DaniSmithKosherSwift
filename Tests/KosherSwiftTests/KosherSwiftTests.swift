@@ -461,13 +461,11 @@ final class KosherSwiftTests: XCTestCase {
         XCTAssert(cal2.getUpcomingParsha() == .bereshis)
     }
 
-    func testLongOmer() throws {
-        
-        let formatter = HebrewDateFormatter(hebrewFormat: true, longOmerFormat: true)
+    func testLongOmer() {
         let omer1Cal = JewishCalendar(withJewishYear: 5786, andMonth: .nissan, andDay: 16)
-        XCTAssert(try formatter.formatOmer(jewishCalendar: omer1Cal) == "הַיּוֹם יוֹם אֶחָד לָעֹמֶר:")
+        XCTAssertEqual(omer1Cal.dayOfOmer?.formatted(.omer(style: .long(nusach: .mizrach))), "הַיּוֹם יוֹם אֶחָד לָעֹמֶר:")
         let omer49Cal = JewishCalendar(withJewishYear: 5786, andMonth: .sivan, andDay: 5)
-        XCTAssert(try formatter.formatOmer(jewishCalendar: omer49Cal) == "הַיּוֹם תִּשְׁעָה וְאַרְבָּעִים יוֹם לָעֹמֶר, שֶׁהֵם שִׁבְעָה שָׁבוּעוֹת:")
+        XCTAssertEqual(omer49Cal.dayOfOmer?.formatted(.omer(style: .long(nusach: .mizrach))), "הַיּוֹם תִּשְׁעָה וְאַרְבָּעִים יוֹם לָעֹמֶר, שֶׁהֵם שִׁבְעָה שָׁבוּעוֹת:")
     }
 
     func testPolarDayComplexZmanLogic() {
