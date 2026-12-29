@@ -33,13 +33,24 @@ public extension JewishDate {
 		///Determines if the text of the string should be localized.
 		var shouldLocalize: Bool
 
+		///Determines if KosherJava formatting rules (month spellings, Hebrew gematria, and punctuation) should be used instead of `DateFormatter`.
+		var useKosherJava: Bool
+
+		///Gematria options for formatting Hebrew numbers (geresh/gershayim, final form letters, and long Hebrew years).
+		var gematriaFormat: GematriaFormat?
+
 
 		/// Initializes the FormatStyle
-		/// - Parameter hebrew: Determines if the output should be in Hebrew. Defaults to `false`.
-		/// - Parameter localized: Determines if the text of the string should be localized.  See ``localize(_:)`` for more information.
-		public init(hebrew: Bool = false, localized: Bool = false) {
+		/// - Parameters:
+		///   - hebrew: Determines if the output should be in Hebrew. Defaults to `false`.
+		///   - localized: Determines if the text of the string should be localized. See ``localize(_:)`` for more information.
+		///   - kosherJava: Determines if KosherJava formatting should be used instead of `DateFormatter`. Defaults to `false`.
+		///   - gematriaFormat: Optional gematria formatting options for Hebrew numbers.
+		public init(hebrew: Bool = false, localized: Bool = false, kosherJava: Bool = false, gematriaFormat: GematriaFormat? = nil) {
 			self.inHebrew = hebrew
 			self.shouldLocalize = localized
+			self.useKosherJava = kosherJava
+			self.gematriaFormat = gematriaFormat
 		}
 
 		/// FormatString for date components (day, month, year) to be given to the HebrewDateFormatter
@@ -115,11 +126,32 @@ public extension JewishDate {
 			newFS.weekdayStyle = style
 			return newFS
 		}
+
+		///Modifies the Jewish date format style to use KosherJava formatting rules (such as transliterated month spellings, Hebrew gematria, and `"d MMMM, yyyy"` English punctuation) instead of `DateFormatter`.
+		public func kosherJava(_ value: Bool = true) -> Self {
+			var newFS = self
+			newFS.useKosherJava = value
+			return newFS
+		}
+
+		///Modifies the gematria formatting options used for Hebrew numbers (geresh/gershayim, final form letters, and long Hebrew years).
+		public func gematriaFormat(_ value: GematriaFormat) -> Self {
+			var newFS = self
+			newFS.gematriaFormat = value
+			return newFS
+		}
 	}
 }
 
 extension JewishDate.FormatStyle: Foundation.FormatStyle {
+	private var effectiveGematria: GematriaFormat {
+		gematriaFormat ?? GematriaFormat(gershGershayim: true, finalFormLetters: false, longHebrewYears: false)
+	}
+
 	public func format(_ value: JewishDate) -> String {
+		if !shouldLocalize, useKosherJava || (inHebrew && gematriaFormat != nil) {
+			return formatWithKosherJava(value)
+		}
 		if !shouldLocalize, let weekdayStyle {
 			let weekdayString = formatWeekday(for: value, style: weekdayStyle)
 			let dateFormat = dateItemsFormatString
@@ -130,6 +162,46 @@ extension JewishDate.FormatStyle: Foundation.FormatStyle {
 			return "\(weekdayString) \(dateString)"
 		}
 		return formatWithDateFormatter(value, formatString: formatStringForFormatter)
+	}
+
+	private func formatWithKosherJava(_ value: JewishDate) -> String {
+		let gematria = effectiveGematria
+		let formatter = HebrewDateFormatter(
+			hebrewFormat: inHebrew,
+			useLongHebrewYears: gematria.longHebrewYears,
+			useGershGershayim: gematria.gershGershayim,
+			useFinalFormLetters: gematria.finalFormLetters
+		)
+		let useDefaultDateItems = dateItems.isEmpty && weekdayStyle == nil
+		let includeDay = dateItems.contains(.day) || useDefaultDateItems
+		let includeMonth = dateItems.contains(.month) || useDefaultDateItems
+		let includeYear = dateItems.contains(.year) || useDefaultDateItems
+
+		var parts: [String] = []
+		if let weekdayStyle {
+			parts.append(formatWeekday(for: value, style: weekdayStyle))
+		}
+		if includeDay {
+			let dayString = inHebrew
+				? ((try? formatter.formatHebrewNumber(value.day)) ?? "\(value.day)")
+				: "\(value.day)"
+			parts.append(dayString)
+		}
+		if includeMonth {
+			let monthString = formatter.formatMonth(value)
+			if !inHebrew && includeYear {
+				parts.append("\(monthString),")
+			} else {
+				parts.append(monthString)
+			}
+		}
+		if includeYear {
+			let yearString = inHebrew
+				? ((try? formatter.formatHebrewNumber(value.year)) ?? "\(value.year)")
+				: "\(value.year)"
+			parts.append(yearString)
+		}
+		return parts.joined(separator: " ")
 	}
 
 	private func formatWithDateFormatter(_ value: JewishDate, formatString: String) -> String {
@@ -155,7 +227,8 @@ extension JewishDate.FormatStyle: Foundation.FormatStyle {
 				return HebrewDateFormatter._hebrewDaysOfWeek[dayOfWeek - 1]
 			case .abbreviated:
 				let number = dayOfWeek == 7 ? 300 : dayOfWeek
-				return (try? HebrewDateFormatter(hebrewFormat: true).formatHebrewNumber(number)) ?? ""
+				let formatter = HebrewDateFormatter(hebrewFormat: true, useGershGershayim: effectiveGematria.gershGershayim)
+				return (try? formatter.formatHebrewNumber(number)) ?? ""
 			}
 		}
 		let names = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Shabbos"]

@@ -72,9 +72,9 @@ final class HebrewDateFormatterTests: XCTestCase {
             func check(_ actual: String?, _ column: Int, _ what: String, file: StaticString = #filePath, line: UInt = #line) {
                 XCTAssertEqual(actual ?? "", r[column], "\(what) \(label)", file: file, line: line)
             }
-            // check(try hebrew.format(cal), 4, "format hebrew")
-            // check(try hebrewNoGersh.format(cal), 5, "format hebrew no geresh")
-            // check(try transliterated.format(cal), 6, "format")
+            check(cal.jewishDate.formatted(.jewishDate.kosherJava().hebrew()), 4, "format hebrew")
+            check(cal.jewishDate.formatted(.jewishDate.kosherJava().hebrew().gematriaFormat(.init(gershGershayim: false))), 5, "format hebrew no geresh")
+            check(cal.jewishDate.formatted(.jewishDate.kosherJava()), 6, "format")
             check(hebrew.formatMonth(cal), 7, "formatMonth hebrew")
             check(hebrewNoGersh.formatMonth(cal), 8, "formatMonth hebrew no geresh")
             check(transliterated.formatMonth(cal), 9, "formatMonth")

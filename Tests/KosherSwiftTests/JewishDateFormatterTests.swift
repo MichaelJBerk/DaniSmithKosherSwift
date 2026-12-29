@@ -84,6 +84,32 @@ struct JewishDateFormatterTests {
 		#expect(localizedShabbos != "Shabbos")
 		#expect(!localizedShabbos.isEmpty)
 	}
+
+	@Test func testFormatKosherJavaAndGematria() {
+		let roshHashana5784 = JewishDate(withJewishYear: 5784, andMonth: .tishrei, andDay: 1)
+		let adar1 = JewishDate(withJewishYear: 5784, andMonth: .adar, andDay: 1)
+		let nisan = JewishDate(withJewishYear: 5784, andMonth: .nissan, andDay: 15)
+		let year5780 = JewishDate(withJewishYear: 5780, andMonth: .tishrei, andDay: 1)
+
+		// English KosherJava format
+		#expect(roshHashana5784.formatted(.jewishDate.kosherJava()) == "1 Tishrei, 5784")
+		#expect(adar1.formatted(.jewishDate.kosherJava()) == "1 Adar I, 5784")
+		#expect(nisan.formatted(.jewishDate.kosherJava()) == "15 Nissan, 5784")
+		#expect(roshHashana5784.formatted(.jewishDate.kosherJava().day().month()) == "1 Tishrei")
+		#expect(roshHashana5784.formatted(.jewishDate.kosherJava().month().year()) == "Tishrei, 5784")
+		#expect(roshHashana5784.formatted(.jewishDate.kosherJava().weekday().day().month().year()) == "Shabbos 1 Tishrei, 5784")
+
+		// Hebrew KosherJava format & GematriaFormat options
+		#expect(roshHashana5784.formatted(.jewishDate.kosherJava().hebrew()) == "א׳ תשרי תשפ״ד")
+		#expect(roshHashana5784.formatted(.jewishDate.kosherJava().hebrew().gematriaFormat(.init(gershGershayim: false))) == "א תשרי תשפד")
+		#expect(roshHashana5784.formatted(.jewishDate.hebrew().gematriaFormat(.init(gershGershayim: false))) == "א תשרי תשפד")
+		#expect(adar1.formatted(.jewishDate.kosherJava().hebrew()) == "א׳ אדר א׳ תשפ״ד")
+		#expect(adar1.formatted(.jewishDate.kosherJava().hebrew().gematriaFormat(.init(gershGershayim: false))) == "א אדר א תשפד")
+		#expect(roshHashana5784.formatted(.jewishDate.kosherJava().hebrew().gematriaFormat(.init(longHebrewYears: true))) == "א׳ תשרי ה׳ תשפ״ד")
+		#expect(year5780.formatted(.jewishDate.kosherJava().hebrew().year()) == "תש״פ")
+		#expect(year5780.formatted(.jewishDate.kosherJava().hebrew().gematriaFormat(.init(finalFormLetters: true)).year()) == "תש״ף")
+		#expect(roshHashana5784.formatted(.jewishDate.hebrew().gematriaFormat(.init(gershGershayim: false)).weekday(.abbreviated)) == "ש")
+	}
 	
 	@Test func testHebrewFormatterMonth() {
 		let dec11 = Date(year: 2026, month: 12, day: 11)

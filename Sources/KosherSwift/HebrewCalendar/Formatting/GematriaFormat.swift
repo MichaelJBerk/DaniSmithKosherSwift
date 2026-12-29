@@ -7,7 +7,7 @@
 
 import Foundation
 
-public struct GematriaFormat: Codable, Equatable, Hashable {
+public struct GematriaFormat: Codable, Equatable, Hashable, Sendable {
 	public var gershGershayim: Bool
 	public var finalFormLetters: Bool
 	public var longHebrewYears: Bool
