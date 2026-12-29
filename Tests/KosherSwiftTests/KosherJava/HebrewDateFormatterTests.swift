@@ -26,7 +26,6 @@ final class HebrewDateFormatterTests: XCTestCase {
 
     private let hebrew = HebrewDateFormatter(hebrewFormat: true)
     private let hebrewNoGersh = HebrewDateFormatter(hebrewFormat: true, useGershGershayim: false)
-    private let hebrewShortWeek = HebrewDateFormatter(hebrewFormat: true, longWeekFormat: false)
     private let transliterated = HebrewDateFormatter()
 
     func testFormatHebrewNumber() throws {
@@ -62,7 +61,7 @@ final class HebrewDateFormatterTests: XCTestCase {
     }
 
     /// Every day of 5784 (a leap year) and 5785.
-    /// TODO: Update this for format style
+    /// TODO: Update Omer checks for OmerFormatStyle
     func testFormatEveryDay() throws {
         for r in rows("day") {
             let (year, month, day) = (Int(r[1])!, JewishMonth(rawValue: Int(r[2])!)!, Int(r[3])!)

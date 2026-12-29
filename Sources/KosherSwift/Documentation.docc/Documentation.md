@@ -21,6 +21,8 @@ Calculate the dates for Jewish holidays, Daf Yomi, and Parasha
 - ``JewishMonth``
 - ``JewishHoliday``
 - ``HebrewDateFormatter``
+- ``JewishDate/FormatStyle``
+- ``GematriaFormat``
 - ``HebrewFormatterError``
 - ``DayOfWeek``
 

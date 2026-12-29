@@ -43,9 +43,9 @@ public struct HebrewDateFormatter {
     /// Single digit days or month or years such as כ׳ שבט ו׳ אלפים show the use of the Geresh.
     public let useGershGershayim: Bool
     
-    //TODO: Remove this
-    /// Setting to control if the ``formatDayOfWeek(JewishDate)`` will use the long format such as ראשון
-    /// or short such as א when formatting the day of week in Hebrew.
+    /// Previously controlled whether day-of-week formatting used the long format such as ראשון
+    /// or short format such as א׳. Use ``JewishDate/FormatStyle/weekday(_:)`` instead.
+    @available(*, deprecated, message: "Use JewishDate.FormatStyle.weekday(_:) instead")
     public let longWeekFormat: Bool
     
     /// Returns whether the class is set to use the מנצפ״ך letters when
